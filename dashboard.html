@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Aplikasi SITTA - Universitas Terbuka</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js"></script>
+  <script>
+    function setGreeting() {
+      const hour = new Date().getHours();
+      let greeting = "Selamat malam";
+      if (hour >= 5 && hour < 12) greeting = "Selamat pagi";
+      else if (hour >= 12 && hour < 18) greeting = "Selamat siang";
+      else if (hour >= 18 && hour < 20) greeting = "Selamat sore";
+      document.getElementById("greeting").innerText = greeting;
+    }
+
+    function cariDO() {
+      const input = document.getElementById("doNumber").value.trim();
+      const result = document.getElementById("result");
+
+      if (input === "") {
+        alert("Masukkan Nomor Delivery Order atau Kode Bahan Ajar terlebih dahulu!");
+        return;
+      }
+
+      let data = dataTracking[input];
+
+      if (!data) {
+        const bahan = dataBahanAjar.find(b => b.kodeBarang.toLowerCase() === input.toLowerCase());
+        if (bahan) {
+          for (let key in dataTracking) {
+            if (dataTracking[key].paket === bahan.kodeLokasi) {
+              data = dataTracking[key];
+              break;
+            }
+          }
+        }
+      }
+
+      if (!data) {
+        result.innerHTML = `<p style="color:red;">Data dengan nomor DO atau kode bahan ajar <strong>${input}</strong> tidak ditemukan.</p>`;
+        return;
+      }
+
+      const bahan = dataBahanAjar.find(b => b.kodeLokasi === data.paket);
+      const gambar = bahan ? bahan.cover : "img/default.jpg";
+      const namaBarang = bahan ? bahan.namaBarang : "Bahan ajar tidak ditemukan";
+
+      result.innerHTML = `
+        <h3>📦 Hasil Pencarian</h3>
+        <table class="result-table">
+          <tr><td><strong>Nomor DO</strong></td><td>${data.nomorDO}</td></tr>
+          <tr><td><strong>Nama Penerima</strong></td><td>${data.nama}</td></tr>
+          <tr><td><strong>Status Pengiriman</strong></td>
+            <td>
+              <div class="progress-bar">
+                <div class="progress" style="width:80%">${data.status} (80%)</div>
+              </div>
+            </td>
+          </tr>
+          <tr><td><strong>Ekspedisi</strong></td><td>${data.ekspedisi}</td></tr>
+          <tr><td><strong>Tanggal Kirim</strong></td><td>${data.tanggalKirim}</td></tr>
+          <tr><td><strong>Kode Paket</strong></td><td>${data.paket}</td></tr>
+          <tr><td><strong>Nama Bahan Ajar</strong></td><td>${namaBarang}</td></tr>
+          <tr><td><strong>Total Pembayaran</strong></td><td>${data.total}</td></tr>
+          <tr><td colspan="2" style="text-align:center;">
+            <img src="${gambar}" alt="${namaBarang}" style="max-width:200px; border-radius:8px; margin-top:10px;">
+          </td></tr>
+        </table>
+      `;
+    }
+
+    function tampilkanStok() {
+      const tbody = document.getElementById("stokTable").querySelector("tbody");
+      tbody.innerHTML = "";
+
+      dataBahanAjar.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.kodeBarang}</td>
+          <td>${item.namaBarang}</td>
+          <td>${item.kodeLokasi}</td>
+          <td><img src="${item.cover}" alt="${item.namaBarang}" style="width:60px; border-radius:4px;"></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    function tambahStok() {
+      const kodeBarang = document.getElementById("kodeBarang").value.trim();
+      const namaBarang = document.getElementById("namaBarang").value.trim();
+      const kodeLokasi = document.getElementById("kodeLokasi").value.trim();
+      const cover = document.getElementById("cover").value.trim() || "img/default.jpg";
+
+      if (!kodeBarang || !namaBarang || !kodeLokasi) {
+        alert("Semua field harus diisi!");
+        return;
+      }
+
+      const newItem = { kodeBarang, namaBarang, kodeLokasi, cover };
+      dataBahanAjar.push(newItem);
+
+      tampilkanStok();
+
+      document.getElementById("kodeBarang").value = "";
+      document.getElementById("namaBarang").value = "";
+      document.getElementById("kodeLokasi").value = "";
+      document.getElementById("cover").value = "";
+
+      alert(`Bahan Ajar ${namaBarang} berhasil ditambahkan!`);
+    }
+
+    window.onload = function() {
+      setGreeting();
+      tampilkanStok();
+    }
+  </script>
+</head>
+<body class="dashboard">
+
+  <nav class="navbar">
+    <div class="navbar-logo">
+      <img src="img/logo-ut.png" alt="Logo UT">
+      <span>Universitas Terbuka</span>
+    </div>
+    <ul class="navbar-menu">
+      <li><a href="stok.html">Informasi Bahan Ajar</a></li>
+      <li><a href="#">Tracking Pengiriman</a></li>
+      <li class="dropdown">
+        <a href="#" class="dropbtn">Laporan ▼</a>
+        <div class="dropdown-content">
+          <a href="#">Monitoring Progress DO Bahan Ajar</a>
+          <a href="#">Rekap Bahan Ajar</a>
+        </div>
+      </li>
+      <li><a href="#" onclick="window.location.href='login.html'">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main class="dashboard-container">
+    <h2>Dashboard Aplikasi SITTA</h2>
+    <p id="greeting"></p>
+
+    <div class="search-box">
+      <label for="doNumber"><strong>Masukkan Nomor Delivery Order atau Kode Bahan Ajar:</strong></label>
+      <input type="text" id="doNumber" placeholder="Contoh: 2023001234 atau BIOL4211">
+      <button onclick="cariDO()">Cari</button>
+    </div>
+
+    <div id="result" class="result-area"></div>
+
+    <div class="form-tambah">
+      <h2>Tambah Stok Bahan Ajar Baru</h2>
+      <input type="text" id="kodeBarang" placeholder="Kode Barang (Contoh: BIO4212)">
+      <input type="text" id="namaBarang" placeholder="Nama Bahan Ajar">
+      <input type="text" id="kodeLokasi" placeholder="Kode Paket / Lokasi">
+      <input type="text" id="cover" placeholder="URL Gambar (opsional)">
+      <button class="btn-tambah" onclick="tambahStok()">Tambah Stok</button>
+    </div>
+
+    <div class="stok-list" style="margin-top:30px;">
+      <h3>Daftar Stok Bahan Ajar</h3>
+      <table id="stokTable" class="result-table">
+        <thead>
+          <tr>
+            <th>Kode Barang</th>
+            <th>Nama Bahan Ajar</th>
+            <th>Kode Lokasi</th>
+            <th>Gambar</th>
+          </tr>
+        </thead>
+        <tbody>
+
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+
+</body>
+</html>

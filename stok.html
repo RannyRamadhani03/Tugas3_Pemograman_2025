@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informasi Stok Bahan Ajar | Universitas Terbuka</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="top-bar">
+        <img src="img/logo-ut.png" alt="Logo UT" class="header-logo">
+        <h1>Informasi Bahan Ajar</h1>
+        <p class="subtitle">Peragaan Data Bahan Ajar</p>
+    </header>
+
+    <main class="stok-container">
+        <div id="bahanAjarContainer" class="bahan-ajar-list"></div>
+
+        <div class="form-tambah">
+            <h2>Tambah Data Stok Baru</h2>
+            <form id="tambahForm">
+                <input type="text" id="kodeLokasi" placeholder="Kode Lokasi" required>
+                <input type="text" id="kodeBarang" placeholder="Kode Barang" required>
+                <input type="text" id="namaBarang" placeholder="Nama Barang" required>
+                <input type="text" id="jenisBarang" placeholder="Jenis Barang" required>
+                <input type="number" id="edisi" placeholder="Edisi" required>
+                <input type="number" id="stok" placeholder="Stok" required>
+                <input type="text" id="cover" placeholder="Path Gambar (contoh: assets/img/baru.jpg)" required>
+                <button type="submit" class="btn-tambah">Tambah Data</button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>© 2025 Universitas Terbuka | Sistem Informasi Bahan Ajar</p>
+    </footer>
+
+    <script src="js/data.js"></script>
+    <script>
+        const container = document.getElementById('bahanAjarContainer');
+
+        function tampilkanData() {
+            container.innerHTML = "";
+            dataBahanAjar.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bahan-ajar-card';
+                card.innerHTML = `
+                    <img src="${item.cover}" alt="${item.namaBarang}" class="cover-img">
+                    <div class="info">
+                        <p><strong>Kode Lokasi:</strong> ${item.kodeLokasi}</p>
+                        <p><strong>Kode Barang:</strong> ${item.kodeBarang}</p>
+                        <p><strong>Nama Barang:</strong> ${item.namaBarang}</p>
+                        <p><strong>Jenis Barang:</strong> ${item.jenisBarang}</p>
+                        <p><strong>Edisi:</strong> ${item.edisi}</p>
+                        <p><strong>Stok:</strong> ${item.stok}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        tampilkanData();
+
+        const form = document.getElementById('tambahForm');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const newItem = {
+                kodeLokasi: document.getElementById('kodeLokasi').value,
+                kodeBarang: document.getElementById('kodeBarang').value,
+                namaBarang: document.getElementById('namaBarang').value,
+                jenisBarang: document.getElementById('jenisBarang').value,
+                edisi: document.getElementById('edisi').value,
+                stok: document.getElementById('stok').value,
+                cover: document.getElementById('cover').value
+            };
+
+            dataBahanAjar.push(newItem);
+            tampilkanData();
+            form.reset();
+            alert("Data stok baru berhasil ditambahkan!");
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Universitas Terbuka</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <img src="img/logo-ut.png" alt="Logo UT" class="logo animated-logo">
+            <h2>Login Mahasiswa</h2>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" placeholder="Masukkan email anda" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Masukkan password anda" required>
+                </div>
+                <button type="submit" class="btn-login">Login</button>
+            </form>
+            <div class="extra-links">
+                <a href="#" id="forgotBtn">Lupa Password?</a> |
+                <a href="#" id="registerBtn">Daftar</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Lupa Password -->
+    <div id="forgotModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Lupa Password</h3>
+            <p>Masukkan email anda untuk reset password:</p>
+            <input type="email" placeholder="Email anda">
+            <button class="btn-modal">Kirim Link Reset</button>
+        </div>
+    </div>
+
+    <!-- Modal Daftar Akun -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Daftar Akun Baru</h3>
+            <input type="text" placeholder="Nama Lengkap">
+            <input type="email" placeholder="Email">
+            <input type="password" placeholder="Password">
+            <button class="btn-modal">Daftar Sekarang</button>
+        </div>
+    </div>
+
+    <!-- Muat data pengguna -->
+    <script src="js/data.js"></script>
+
+    <script>
+        // Login handler
+        const form = document.getElementById('loginForm');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const pass = document.getElementById('password').value.trim();
+
+            // Cari user dari dataPengguna
+            const user = dataPengguna.find(u => u.email === email && u.password === pass);
+
+            if (user) {
+                // Simpan data user ke localStorage
+                localStorage.setItem('penggunaAktif', JSON.stringify(user));
+                alert(`Login berhasil! Selamat datang, ${user.nama}.`);
+                window.location.href = "dashboard.html";
+            } else {
+                alert("Email atau password yang anda masukkan salah");
+            }
+        });
+
+        // Modal handler
+        const forgotModal = document.getElementById('forgotModal');
+        const registerModal = document.getElementById('registerModal');
+        const forgotBtn = document.getElementById('forgotBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const closeBtns = document.querySelectorAll('.close');
+
+        forgotBtn.onclick = () => forgotModal.style.display = 'block';
+        registerBtn.onclick = () => registerModal.style.display = 'block';
+        closeBtns.forEach(btn => btn.onclick = () => {
+            forgotModal.style.display = 'none';
+            registerModal.style.display = 'none';
+        });
+
+        window.onclick = (e) => {
+            if (e.target === forgotModal || e.target === registerModal) {
+                forgotModal.style.display = 'none';
+                registerModal.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>
