@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daftar Stok Bahan Ajar</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+  th, td { padding: 8px; border: 1px solid #ddd; text-align: center; }
+  th { background-color: #f4f4f4; }
+  .status-aman { color: green; font-weight: bold; }
+  .status-menipis { color: orange; font-weight: bold; }
+  .status-kosong { color: red; font-weight: bold; }
+  .tooltip { position: relative; display: inline-block; cursor: pointer; }
+  .tooltip .tooltiptext {
+    visibility: hidden;
+    width: 220px;
+    background-color: #555;
+    color: #fff;
+    text-align: left;
+    border-radius: 5px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%; left: 50%; margin-left: -110px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .tooltip:hover .tooltiptext { visibility: visible; opacity: 1; }
+  .form-inline input, .form-inline select { margin: 5px; padding: 5px; }
+  button { padding: 5px 10px; margin: 5px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <h2>DAFTAR STOK BAHAN AJAR</h2>
+
+  <!-- Filter -->
+  <div class="form-inline">
+    <select v-model="filterUpbjj" @change="updateKategoriOptions">
+      <option value="">-- Filter UT-Daerah --</option>
+      <option v-for="upbjj in data.upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+    </select>
+
+    <select v-model="filterKategori" :disabled="kategoriOptions.length === 0">
+      <option value="">-- Filter Kategori --</option>
+      <option v-for="kategori in kategoriOptions" :key="kategori" :value="kategori">{{ kategori }}</option>
+    </select>
+
+    <label>
+      <input type="checkbox" v-model="filterStockWarning"> Tampilkan stok < safety atau 0
+    </label>
+
+    <button @click="resetFilters">Reset</button>
+
+    <select v-model="sortField">
+      <option value="">-- Sort By --</option>
+      <option value="judul">Judul</option>
+      <option value="qty">Stok</option>
+      <option value="harga">Harga</option>
+    </select>
+    <select v-model="sortOrder">
+      <option value="asc">Asc</option>
+      <option value="desc">Desc</option>
+    </select>
+  </div>
+
+  <!-- Form Tambah / Update -->
+  <div class="form-inline">
+    <input v-model="form.kode" placeholder="Kode Mata Kuliah">
+    <input v-model="form.judul" placeholder="Nama Mata Kuliah">
+    <input v-model="form.kategori" placeholder="Kategori Mata Kuliah">
+    <input v-model="form.upbjj" placeholder="UT-Daerah">
+    <input v-model="form.lokasiRak" placeholder="Lokasi Rak">
+    <input v-model.number="form.harga" placeholder="Harga">
+    <input v-model.number="form.qty" placeholder="Jumlah Stok">
+    <input v-model.number="form.safety" placeholder="Safety Stok">
+    <input v-model="form.catatanHTML" placeholder="Catatan (HTML)">
+    <button @click="saveData" @keyup.enter="saveData">{{ editIndex !== null ? 'Update' : 'Tambah' }}</button>
+  </div>
+
+  <!-- Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>Kode / Nama</th>
+        <th>Kategori</th>
+        <th>UT-Daerah</th>
+        <th>Lokasi Rak</th>
+        <th>Harga</th>
+        <th>Jumlah Stok</th>
+        <th>Safety Stok</th>
+        <th>Status</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="(item, index) in filteredData" :key="item.kode">
+        <td>{{ item.kode }} / {{ item.judul }}</td>
+        <td>{{ item.kategori }}</td>
+        <td>{{ item.upbjj }}</td>
+        <td>{{ item.lokasiRak }}</td>
+        <td>Rp {{ item.harga.toLocaleString() }}</td>
+        <td>{{ item.qty }} buah</td>
+        <td>{{ item.safety }} buah</td>
+        <td>
+          <span class="tooltip" :class="getStatusClass(item)">
+            {{ getStatusText(item) }}
+            <span class="tooltiptext" v-html="item.catatanHTML"></span>
+          </span>
+        </td>
+        <td>
+          <button @click="editData(index)">Edit</button>
+          <button @click="deleteData(index)">Delete</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      data: {},
+      form: { kode: '', judul: '', kategori: '', upbjj: '', lokasiRak: '', harga: 0, qty: 0, safety: 0, catatanHTML: '' },
+      editIndex: null,
+      filterUpbjj: '',
+      filterKategori: '',
+      kategoriOptions: [],
+      filterStockWarning: false,
+      sortField: '',
+      sortOrder: 'asc'
+    };
+  },
+  computed: {
+    filteredData() {
+      if(!this.data.stok) return [];
+      let data = this.data.stok;
+
+      if(this.filterUpbjj) {
+        data = data.filter(d => d.upbjj === this.filterUpbjj);
+      }
+      if(this.filterKategori) {
+        data = data.filter(d => d.kategori === this.filterKategori);
+      }
+      if(this.filterStockWarning) {
+        data = data.filter(d => d.qty < d.safety || d.qty === 0);
+      }
+      if(this.sortField) {
+        data = data.slice().sort((a, b) => {
+          let valA = a[this.sortField];
+          let valB = b[this.sortField];
+          if(typeof valA === 'string') valA = valA.toLowerCase();
+          if(typeof valB === 'string') valB = valB.toLowerCase();
+          if(valA < valB) return this.sortOrder === 'asc' ? -1 : 1;
+          if(valA > valB) return this.sortOrder === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+      return data;
+    }
+  },
+  methods: {
+    getStatusText(item) {
+      if(item.qty === 0) return 'Kosong';
+      if(item.qty < item.safety) return 'Menipis';
+      return 'Aman';
+    },
+    getStatusClass(item) {
+      if(item.qty === 0) return 'status-kosong';
+      if(item.qty < item.safety) return 'status-menipis';
+      return 'status-aman';
+    },
+    editData(index) {
+      this.editIndex = index;
+      this.form = { ...this.filteredData[index] };
+    },
+    saveData() {
+      if(this.editIndex !== null) {
+        // Update data
+        let originalIndex = this.data.stok.findIndex(d => d.kode === this.filteredData[this.editIndex].kode);
+        if(originalIndex !== -1) this.data.stok[originalIndex] = { ...this.form };
+        this.editIndex = null;
+      } else {
+        this.data.stok.push({ ...this.form });
+      }
+      this.resetForm();
+    },
+    deleteData(index) {
+      if(confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+        let originalIndex = this.data.stok.findIndex(d => d.kode === this.filteredData[index].kode);
+        if(originalIndex !== -1) this.data.stok.splice(originalIndex, 1);
+      }
+    },
+    resetForm() {
+      this.form = { kode: '', judul: '', kategori: '', upbjj: '', lokasiRak: '', harga: 0, qty: 0, safety: 0, catatanHTML: '' };
+    },
+    resetFilters() {
+      this.filterUpbjj = '';
+      this.filterKategori = '';
+      this.kategoriOptions = [];
+      this.filterStockWarning = false;
+      this.sortField = '';
+      this.sortOrder = 'asc';
+    },
+    updateKategoriOptions() {
+      if(this.filterUpbjj) {
+        this.kategoriOptions = [...new Set(this.data.stok.filter(d => d.upbjj === this.filterUpbjj).map(d => d.kategori))];
+      } else {
+        this.kategoriOptions = [];
+      }
+      this.filterKategori = '';
+    },
+    async loadData() {
+      try {
+        const response = await fetch('data/dataBahanAjar.json');
+        this.data = await response.json();
+      } catch(e) {
+        console.error('Gagal memuat data JSON:', e);
+      }
+    }
+  },
+  mounted() {
+    this.loadData();
+  }
+}).mount('#app');
+</script>
+
+</body>
+</html>

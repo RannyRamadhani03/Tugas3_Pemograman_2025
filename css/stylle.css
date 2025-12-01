@@ -1,0 +1,218 @@
+/* ============================= */
+/* VARIABLES & RESET            */
+/* ============================= */
+:root {
+  --ut-blue: #003366;
+  --ut-light-blue: #0055aa;
+  --bg-light: #f5f7fa;
+  --radius: 8px;
+  --shadow: 0 4px 12px rgba(0,0,0,0.1);
+  --transition: 0.3s ease;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: var(--bg-light);
+  color: #333;
+  line-height: 1.5;
+}
+
+/* ============================= */
+/* CONTAINER                    */
+/* ============================= */
+.dashboard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+/* ============================= */
+/* HEADINGS                     */
+/* ============================= */
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  color: var(--ut-blue);
+}
+
+h3 {
+  margin-bottom: 15px;
+  color: var(--ut-blue);
+}
+
+h4 {
+  margin-top: 20px;
+  margin-bottom: 10px;
+  color: var(--ut-light-blue);
+}
+
+/* ============================= */
+/* FILTER & SEARCH               */
+/* ============================= */
+.filter-sort {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+  justify-content: center;
+}
+
+.filter-sort input,
+.filter-sort select {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid #ccc;
+  font-size: 14px;
+  width: 200px;
+  transition: border-color var(--transition);
+}
+
+.filter-sort input:focus,
+.filter-sort select:focus {
+  outline: none;
+  border-color: var(--ut-blue);
+}
+
+.filter-sort button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--ut-blue);
+  color: #fff;
+  cursor: pointer;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.filter-sort button:hover {
+  background: var(--ut-light-blue);
+}
+
+/* ============================= */
+/* TABLE STYLING                 */
+/* ============================= */
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: #fff;
+  margin-bottom: 30px;
+}
+
+.result-table th,
+.result-table td {
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 14px;
+  border-bottom: 1px solid #eee;
+}
+
+.result-table th {
+  background: var(--ut-blue);
+  color: #fff;
+  font-weight: 600;
+}
+
+.result-table tr:hover {
+  background: #f1f5f9;
+}
+
+.result-table td small {
+  color: #555;
+}
+
+/* ============================= */
+/* FORMS                         */
+/* ============================= */
+.form-tambah,
+.form-progress {
+  background: #fff;
+  padding: 25px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 30px;
+}
+
+.form-tambah input,
+.form-tambah select,
+.form-progress input {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-radius: var(--radius);
+  border: 1px solid #ccc;
+  font-size: 14px;
+  transition: border-color var(--transition);
+}
+
+.form-tambah input:focus,
+.form-tambah select:focus,
+.form-progress input:focus {
+  outline: none;
+  border-color: var(--ut-blue);
+}
+
+.form-tambah button,
+.form-progress button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--ut-blue);
+  color: #fff;
+  cursor: pointer;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.form-tambah button:hover,
+.form-progress button:hover {
+  background: var(--ut-light-blue);
+}
+
+/* ============================= */
+/* PROGRESS LIST                 */
+/* ============================= */
+.form-progress ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.form-progress ul li {
+  background: #f9f9f9;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  margin-bottom: 5px;
+  font-size: 14px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+}
+
+/* ============================= */
+/* RESPONSIVE                    */
+/* ============================= */
+@media(max-width: 768px) {
+  .filter-sort {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filter-sort input,
+  .filter-sort select {
+    width: 100%;
+  }
+  .result-table th,
+  .result-table td {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  .form-tambah,
+  .form-progress {
+    padding: 20px;
+  }
+}

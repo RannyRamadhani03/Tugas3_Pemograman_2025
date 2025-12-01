@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracking Pengiriman - SITTA</title>
+<style>
+body { font-family: Arial; background:#f9f9f9; margin:0; padding:0; }
+.container { max-width: 800px; margin: 30px auto; padding: 20px; background: #fff; border-radius:8px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+h2{text-align:center;}
+input {width:100%; padding:10px; margin-bottom:10px; border-radius:4px; border:1px solid #ccc; font-size:16px;}
+button { padding:10px 20px; border:none; background:#007bff; color:white; border-radius:4px; cursor:pointer; font-size:16px; margin-bottom:10px;}
+button:hover { background:#0056b3;}
+.result-area {margin-top:20px;}
+.result-table {width:100%; border-collapse: collapse; margin-top:10px;}
+.result-table td {border:1px solid #ddd; padding:8px;}
+.progress-bar {width:100%; background:#eee; border-radius:4px; overflow:hidden;}
+.progress {background:#28a745; color:white; padding:4px; text-align:center; transition:width 0.3s;}
+img {max-width:200px; border-radius:8px; display:block; margin:10px auto 0 auto;}
+ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>TRACKING PENGIRIMAN</h2>
+<input type="text" id="doNumberTracking" placeholder="Masukkan Nomor DO atau Kode Bahan Ajar">
+<div id="resultTracking" class="result-area"></div>
+</div>
+
+<script src="../js/data.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('doNumberTracking');
+  const result = document.getElementById('resultTracking');
+  const btnCari = document.getElementById('btnCari');
+
+  function getProgressPercent(status){
+    switch(status.toLowerCase()){
+      case "belum dikirim": return 0;
+      case "tertunda": return 20;
+      case "dikirim":
+      case "dalam perjalanan":
+      case "dalam pengiriman": return 80;
+      case "sudah sampai": return 100;
+      default: return 0;
+    }
+  }
+
+  function cariDOTracking() {
+    const value = input.value.trim();
+    if(!value){ result.innerHTML=""; return; }
+
+    let data = dataTracking[value];
+
+    if(!data){
+      const bahan = dataBahanAjar.find(b => b.kodeBarang.toLowerCase() === value.toLowerCase());
+      if(bahan){
+        for(let key in dataTracking){
+          if(dataTracking[key].paket === bahan.kodeLokasi){
+            data = dataTracking[key];
+            break;
+          }
+        }
+      }
+    }
+
+    if(!data){
+      result.innerHTML = `<p style="color:red;">Data dengan nomor DO atau kode bahan ajar <strong>${value}</strong> tidak ditemukan.</p>`;
+      return;
+    }
+
+    const bahan = dataBahanAjar.find(b => b.kodeLokasi === data.paket);
+    const namaBarang = bahan ? bahan.namaBarang : "Bahan ajar tidak ditemukan";
+    const gambar = bahan ? bahan.cover : "../img/default.jpg";
+    const progress = getProgressPercent(data.status);
+
+    let perjalananHTML = "";
+    if(data.perjalanan){
+      perjalananHTML = "<h4>Riwayat Perjalanan:</h4><ul>";
+      data.perjalanan.forEach(p => { perjalananHTML += `<li>${p.waktu} - ${p.keterangan}</li>`; });
+      perjalananHTML += "</ul>";
+    }
+
+    result.innerHTML = `
+      <h3>📦 Hasil Pencarian</h3>
+      <table class="result-table">
+        <tr><td><strong>Nomor DO</strong></td><td>${data.nomorDO}</td></tr>
+        <tr><td><strong>Nama Penerima</strong></td><td>${data.nama}</td></tr>
+        <tr><td><strong>Status Pengiriman</strong></td>
+          <td><div class="progress-bar"><div class="progress" style="width:${progress}%">${data.status} (${progress}%)</div></div></td>
+        </tr>
+        <tr><td><strong>Ekspedisi</strong></td><td>${data.ekspedisi}</td></tr>
+        <tr><td><strong>Tanggal Kirim</strong></td><td>${data.tanggalKirim}</td></tr>
+        <tr><td><strong>Kode Paket</strong></td><td>${data.paket}</td></tr>
+        <tr><td><strong>Nama Bahan Ajar</strong></td><td>${namaBarang}</td></tr>
+        <tr><td><strong>Total Pembayaran</strong></td><td>${data.total}</td></tr>
+       
+      </table>
+      ${perjalananHTML}
+    `;
+  }
+
+  // Live search saat ketik
+  input.addEventListener('input', cariDOTracking);
+  // Tombol Cari juga bisa dipakai
+  btnCari.addEventListener('click', cariDOTracking);
+});
+</script>
+</body>
+</html>

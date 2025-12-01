@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracking Pengiriman DO - SITTA</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="css/stylle.css">
+</head>
+<body>
+
+<div id="app" class="dashboard-container">
+  <h2>Tracking Pengiriman DO Bahan Ajar</h2>
+
+  <!-- Filter / Pencarian -->
+  <div class="filter-sort">
+    <input type="text" placeholder="Cari Nomor DO" v-model="searchDO" @keyup.enter="doSearch" @keyup.esc="resetSearch">
+    <input type="text" placeholder="Cari NIM" v-model="searchNIM" @keyup.enter="doSearch" @keyup.esc="resetSearch">
+    <button @click="resetSearch">Reset</button>
+  </div>
+
+  <!-- Tabel Hasil Pencarian -->
+  <table class="result-table">
+    <thead>
+      <tr>
+        <th>Nomor DO</th>
+        <th>NIM</th>
+        <th>Nama</th>
+        <th>Ekspedisi</th>
+        <th>Paket</th>
+        <th>Total Harga</th>
+        <th>Tanggal Kirim</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in filteredTracking" :key="item.DO">
+        <td>{{ item.DO }}</td>
+        <td>{{ item.nim }}</td>
+        <td>{{ item.nama }}</td>
+        <td>{{ item.ekspedisi }}</td>
+        <td>
+          {{ item.paket }}<br>
+          <small v-for="i in getPaketIsi(item.paket)">{{ i }}<br></small>
+        </td>
+        <td>Rp {{ item.total.toLocaleString() }}</td>
+        <td>{{ formatTanggal(item.tanggalKirim) }}</td>
+        <td>{{ item.status }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Form Tambah DO Baru -->
+  <div class="form-tambah">
+    <h3>Tambah Delivery Order Baru</h3>
+    <input type="text" placeholder="NIM" v-model="newDO.nim">
+    <input type="text" placeholder="Nama" v-model="newDO.nama">
+    <select v-model="newDO.ekspedisi">
+      <option value="">-- Pilih Ekspedisi --</option>
+      <option v-for="e in data.upbjjList" :key="e">{{ e }}</option>
+    </select>
+    <select v-model="newDO.paket" @change="updatePaketDetail">
+      <option value="">-- Pilih Paket --</option>
+      <option v-for="p in data.paket" :key="p.kode" :value="p.kode">{{ p.kode }} - {{ p.nama }}</option>
+    </select>
+    <div v-if="paketDetail.length>0">
+      <p><strong>Isi Paket:</strong></p>
+      <ul>
+        <li v-for="i in paketDetail">{{ i }}</li>
+      </ul>
+      <p><strong>Total Harga:</strong> Rp {{ paketHarga.toLocaleString() }}</p>
+    </div>
+    <input type="date" v-model="newDO.tanggalKirim">
+    <button @click="tambahDO">Tambah DO</button>
+  </div>
+
+  <!-- Form Tambah Progress -->
+  <div class="form-progress" v-if="selectedDO">
+    <h3>Tambah Status Progress: {{ selectedDO.DO }}</h3>
+    <input type="text" placeholder="Keterangan" v-model="newProgress">
+    <button @click="tambahProgress">Tambah Progress</button>
+
+    <h4>Daftar Progress</h4>
+    <ul>
+      <li v-for="p in selectedDO.perjalanan">{{ formatTanggalWaktu(p.waktu) }} - {{ p.keterangan }}</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- Panggil data JS -->
+<script src="data/dataBahanAjar.js"></script>
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      data: data, // <-- pakai "data" dari dataBahanAjar.js
+      trackingList: [],
+      searchDO: '',
+      searchNIM: '',
+      newDO: {nim:'', nama:'', ekspedisi:'', paket:'', tanggalKirim:''},
+      paketDetail: [],
+      paketHarga: 0,
+      selectedDO: null,
+      newProgress: ''
+    }
+  },
+  computed: {
+    filteredTracking() {
+      return this.trackingList.filter(d => {
+        return (!this.searchDO || d.DO.includes(this.searchDO)) &&
+               (!this.searchNIM || d.nim.includes(this.searchNIM));
+      });
+    }
+  },
+  methods: {
+    doSearch() {},
+    resetSearch() { this.searchDO=''; this.searchNIM=''; },
+    updatePaketDetail() {
+      const p = this.data.paket.find(x=>x.kode===this.newDO.paket);
+      if(p) { this.paketDetail = p.isi; this.paketHarga = p.harga; }
+      else { this.paketDetail=[]; this.paketHarga=0; }
+    },
+    formatTanggal(dateStr) {
+      if(!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getDate()} ${d.toLocaleString('id-ID',{month:'long'})} ${d.getFullYear()}`;
+    },
+    formatTanggalWaktu(dateTimeStr){
+      const d = new Date(dateTimeStr);
+      return `${d.getDate()} ${d.toLocaleString('id-ID',{month:'long'})} ${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    },
+    tambahDO(){
+      if(!this.newDO.nim || !this.newDO.nama || !this.newDO.ekspedisi || !this.newDO.paket){
+        alert('Isi semua field!');
+        return;
+      }
+      const year = new Date().getFullYear();
+      const sequence = String(this.trackingList.length+1).padStart(4,'0');
+      const DOid = `DO${year}-${sequence}`;
+      const tanggal = this.newDO.tanggalKirim || new Date().toISOString().split('T')[0];
+      const paket = this.data.paket.find(x=>x.kode===this.newDO.paket);
+      const total = paket ? paket.harga : 0;
+      const newEntry = {DO: DOid, nim:this.newDO.nim, nama:this.newDO.nama, ekspedisi:this.newDO.ekspedisi, paket:this.newDO.paket, tanggalKirim:tanggal, total, status:'Dalam Perjalanan', perjalanan:[]};
+      this.trackingList.push(newEntry);
+      this.newDO = {nim:'', nama:'', ekspedisi:'', paket:'', tanggalKirim:''};
+      this.paketDetail = [];
+      this.paketHarga = 0;
+    },
+    tambahProgress(){
+      if(!this.newProgress) return;
+      const now = new Date();
+      this.selectedDO.perjalanan.push({waktu: now.toISOString(), keterangan:this.newProgress});
+      this.newProgress = '';
+    },
+    getPaketIsi(kode){
+      const p = this.data.paket.find(x=>x.kode===kode);
+      return p ? p.isi : [];
+    }
+  },
+  mounted() {
+    // Flatten tracking object to array
+    this.trackingList = this.data.tracking.map(o=>{
+      const key = Object.keys(o)[0];
+      return {...o[key], DO:key};
+    });
+    this.selectedDO = this.trackingList[0] || null;
+  }
+}).mount('#app');
+</script>
+
+</body>
+</html>
